@@ -23,7 +23,16 @@ class ModelRouter:
         # TODO 1: store definitions by name and active request counts by name.
         # Use instance dictionaries, not class attributes. Start counts at zero.
         # Do not modify the caller's model dictionaries.
-        raise NotImplementedError("Initialize model definitions and active counts")
+        models_by_name  = {}
+        active = {}
+
+        for model in models:
+            models_by_name[model["name"]] = model.copy()
+            active[model["name"]] = 0
+
+        self.models_by_name = models_by_name
+        self.active = active
+        self.models = models
 
     def route(self, min_quality: int, max_latency_ms: int) -> str | None:
         # TODO 2:
@@ -36,11 +45,30 @@ class ModelRouter:
         # If no candidates exist, return None without changing counts.
         # Pop the best candidate, increment its active count, return its name.
         # Rebuild candidates each call so capacity changes are reflected.
-        raise NotImplementedError("Filter candidates, choose, and reserve")
+        candidates  = []
+
+        for model in self.models_by_name:
+            if self.models_by_name[model]["quality"] >= min_quality and self.models_by_name[model]["latency_ms"] <= max_latency_ms and self.active[model] < self.models_by_name[model]["capacity"]:
+                heapq.heappush(
+                    candidates, (
+                        self.models_by_name[model]["cost"],
+                        self.models_by_name[model]["latency_ms"],
+                        model
+                    )
+                )
+        if len(candidates) == 0:
+            return None
+
+        chosen =  heapq.heappop(candidates)
+
+        self.active[chosen[2]] += 1
+
+        return chosen[2]
+
 
     def release(self, name: str) -> None:
         # TODO 3: decrement the named model's active count by one.
-        raise NotImplementedError("Free one model slot")
+        self.active[name] -= 1
 
 
 # Heap syntax reminders (inside route):
